@@ -1,0 +1,48 @@
+name: AI Research Agent CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: docker build -t ai-research-agent .
+
+      - name: Run automated tests
+        run: docker run --rm ai-research-agent python -m pytest -v -p no:cacheprovider
+
+      - name: Start API container
+        run: docker run -d --name research-api -p 127.0.0.1:8000:8000 ai-research-agent
+
+      - name: API smoke tests
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail http://127.0.0.1:8000/health
+          curl --fail http://127.0.0.1:8000/history
+          curl --fail http://127.0.0.1:8000/openapi.json
+
+      - name: Show container logs if failed
+        if: failure()
+        run: docker logs research-api || true
+
+      - name: Clean up
+        if: always()
+        run: docker rm -f research-api || true

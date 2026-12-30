@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+.agents/
+.claude/
+.streamlit/
+research-report*.txt
